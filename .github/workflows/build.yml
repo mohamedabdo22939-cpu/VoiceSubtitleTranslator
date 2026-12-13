@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Initialize Android Project
+        run: |
+          echo "جاري إنشاء هيكل مشروع أندرويد متكامل..."
+          mkdir -p app/src/main/java/com/example/screentranslator/service
+          mkdir -p app/src/main/java/com/example/screentranslator/ui
+          mkdir -p app/src/main/java/com/example/screentranslator/data
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+
+          # نقل الملفات البرمجية المرفوعة إلى أماكنها الصحيحة
+          [ -f OverlayService.kt ] && cp OverlayService.kt app/src/main/java/com/example/screentranslator/service/
+          [ -f MainActivity.kt ] && cp MainActivity.kt app/src/main/java/com/example/screentranslator/ui/
+          [ -f Translator.kt ] && cp Translator.kt app/src/main/java/com/example/screentranslator/data/
+          [ -f activity_main.xml ] && cp activity_main.xml app/src/main/res/layout/
+          [ -f overlay_translation.xml ] && cp overlay_translation.xml app/src/main/res/layout/
+          [ -f strings.xml ] && cp strings.xml app/src/main/res/values/
+          [ -f styles.xml ] && cp styles.xml app/src/main/res/values/
+          [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/
+          
+          # توليد ملفات Gradle للبناء داخل الخادم مباشرة
+          gradle wrapper --gradle-version 8.9
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Finished APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-translator-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
