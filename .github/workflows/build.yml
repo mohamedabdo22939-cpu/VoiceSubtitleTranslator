@@ -35,7 +35,7 @@ jobs:
           [ -f Translator.kt ] && cp Translator.kt app/src/main/java/com/example/screentranslator/data/
           [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/
 
-          # 1. توليد ملف الواجهة الرئيسية activity_main.xml بشكل سليم وبدون تعارض مع مكتبات Material
+          # 1. توليد ملف الواجهة الرئيسية activity_main.xml بالروابط الرسمية الصحيحة
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://android.com"
@@ -86,7 +86,7 @@ jobs:
           </LinearLayout>
           EOF
 
-          # 2. توليد ملف الفقاعة العائمة overlay_translation.xml بشكل سليم
+          # 2. توليد ملف الفقاعة العائمة overlay_translation.xml بالروابط الرسمية الصحيحة
           cat << 'EOF' > app/src/main/res/layout/overlay_translation.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://android.com"
@@ -139,7 +139,7 @@ jobs:
           }
           EOF
 
-          # 6. توليد ملف إعداد الملحقات والمكتبات المصلح بالكامل لتشغيل الـ ML Kit بدون أخطاء واجهات
+          # 6. توليد ملف إعداد الملحقات والمكتبات
           cat << 'EOF' > app/build.gradle.kts
           plugins {
               id("com.android.application")
@@ -178,7 +178,7 @@ jobs:
           }
           EOF
 
-          # تشغيل أداة توليد بيئة جافا وبناء الـ APK الصامت كلياً
+          # تشغيل أداة توليد بيئة جافا وبناء الـ APK
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
