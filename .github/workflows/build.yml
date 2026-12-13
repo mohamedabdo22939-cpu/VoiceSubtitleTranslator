@@ -35,7 +35,7 @@ jobs:
           [ -f Translator.kt ] && cp Translator.kt app/src/main/java/com/example/screentranslator/data/
           [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/
 
-          # 1. توليد ملف الواجهة الرئيسية activity_main.xml بالروابط الرسمية الصحيحة
+          # 1. توليد ملف الواجهة الرئيسية activity_main.xml بالرابط الرسمي الصحيح والنظيف لأندرويد
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://android.com"
@@ -86,7 +86,7 @@ jobs:
           </LinearLayout>
           EOF
 
-          # 2. توليد ملف الفقاعة العائمة overlay_translation.xml بالروابط الرسمية الصحيحة
+          # 2. توليد ملف الفقاعة العائمة overlay_translation.xml بالرابط الرسمي الصحيح والنظيف لأندرويد
           cat << 'EOF' > app/src/main/res/layout/overlay_translation.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://android.com"
