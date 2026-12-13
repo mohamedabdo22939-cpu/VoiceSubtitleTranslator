@@ -18,27 +18,105 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Initialize Android Project
+      - name: Auto Generate Android Project and Build
         run: |
-          echo "جاري إنشاء هيكل مشروع أندرويد متكامل..."
+          echo "جاري إنشاء ملفات إعدادات أندرويد والـ Gradle تلقائياً..."
+          
+          # إنشاء هيكل مجلدات أندرويد النظيف بالكامل
           mkdir -p app/src/main/java/com/example/screentranslator/service
           mkdir -p app/src/main/java/com/example/screentranslator/ui
           mkdir -p app/src/main/java/com/example/screentranslator/data
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
 
-          # نقل الملفات البرمجية المرفوعة إلى أماكنها الصحيحة
+          # نقل ملفات الأكواد التي قمت برفعها إلى مساراتها البرمجية الصحيحة داخل السيرفر
           [ -f OverlayService.kt ] && cp OverlayService.kt app/src/main/java/com/example/screentranslator/service/
           [ -f MainActivity.kt ] && cp MainActivity.kt app/src/main/java/com/example/screentranslator/ui/
           [ -f Translator.kt ] && cp Translator.kt app/src/main/java/com/example/screentranslator/data/
           [ -f activity_main.xml ] && cp activity_main.xml app/src/main/res/layout/
           [ -f overlay_translation.xml ] && cp overlay_translation.xml app/src/main/res/layout/
-          [ -f strings.xml ] && cp strings.xml app/src/main/res/values/
-          [ -f styles.xml ] && cp styles.xml app/src/main/res/values/
           [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/
-          
-          # توليد ملفات Gradle للبناء داخل الخادم مباشرة
-          gradle wrapper --gradle-version 8.9
+
+          # إنشاء ملف res/values/strings.xml تلقائياً لتفادي أخطاء النظام
+          echo '<resources><string name="app_name">Live Voice Translator</string></resources>' > app/src/main/res/values/strings.xml
+
+          # نقل ملف الـ styles الذي رفعته إلى مجلد الموارد الصحيح
+          if [ -f styles.xml ]; then
+            cp styles.xml app/src/main/res/values/styles.xml
+          else
+            echo '<resources><style name="Theme.Material3.DayNight.NoActionBar" parent="Theme.MaterialComponents.DayNight.NoActionBar"/></resources>' > app/src/main/res/values/styles.xml
+          fi
+
+          # 1. توليد ملف إعدادات المشروع الرئيسي settings.gradle.kts ديناميكياً
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "ScreenTranslator"
+          include(":app")
+          EOF
+
+          # 2. توليد ملف بناء جذر المشروع build.gradle.kts ديناميكياً
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.2.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.22" apply false
+          }
+          EOF
+
+          # 3. توليد ملف بناء التطبيق والمكتبات app/build.gradle.kts ديناميكياً لتشغيل الـ ML Kit والترجمة
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.screentranslator"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.screentranslator"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.appcompat:appcompat:1.6.1")
+              implementation("com.google.android.material:material:1.11.0")
+              implementation("androidx.lifecycle:lifecycle-service:2.7.0")
+              // مكتبات الترجمة والذكاء الاصطناعي المحلية المطلوبة لترجمة اللايف فورا
+              implementation("com.google.mlkit:translate:17.0.2")
+              implementation("com.google.mlkit:common:18.10.0")
+          }
+          EOF
+
+          # تشغيل أداة توليد بيئة جافا وبناء الـ APK الصامت كلياً
+          gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
@@ -47,3 +125,5 @@ jobs:
         with:
           name: voice-translator-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
