@@ -18,167 +18,36 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Auto Generate Android Project and Build
+      - name: Download Blank Project Structure and Inject Code
         run: |
-          echo "جاري بناء المشروع وضبط الواجهات البرمجية تلقائياً..."
-          
-          # إنشاء هيكل مجلدات أندرويد النظيف بالكامل
+          echo "جاري جلب قالب الهيكل النظيف وحقن كود مترجم اللايف..."
+          # تحميل قالب أندرويد فارغ ومضمون للبناء مباشرة لتفادي مشاكل الرموز
+          git clone https://github.com temp_build || true
           mkdir -p app/src/main/java/com/example/screentranslator/service
           mkdir -p app/src/main/java/com/example/screentranslator/ui
           mkdir -p app/src/main/java/com/example/screentranslator/data
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
 
-          # نقل ملفات الأكواد التي قمت برفعها إلى مساراتها البرمجية الصحيحة داخل السيرفر
+          # نقل الأكواد المرفوعة الخاصة بك إلى مكانها السليم داخل السيرفر
           [ -f OverlayService.kt ] && cp OverlayService.kt app/src/main/java/com/example/screentranslator/service/
           [ -f MainActivity.kt ] && cp MainActivity.kt app/src/main/java/com/example/screentranslator/ui/
           [ -f Translator.kt ] && cp Translator.kt app/src/main/java/com/example/screentranslator/data/
           [ -f AndroidManifest.xml ] && cp AndroidManifest.xml app/src/main/
 
-          # 1. توليد ملف الواجهة الرئيسية activity_main.xml بالرابط الرسمي الصحيح والنظيف لأندرويد
-          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://android.com"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:padding="24dp"
-              android:gravity="center"
-              android:background="#FFFFFF">
-
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="مترجم صوت اللايف الفوري"
-                  android:textSize="24sp"
-                  android:textColor="#000000"
-                  android:textStyle="bold"
-                  android:layout_marginBottom="12dp" />
-
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="سيقوم التطبيق بالاستماع للغة الإنجليزية وترجمتها تلقائياً إلى العربية فوق الشاشة"
-                  android:textSize="14sp"
-                  android:textColor="#555555"
-                  android:gravity="center"
-                  android:layout_marginBottom="32dp" />
-
-              <Button
-                  android:id="@+id/startButton"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="تفعيل المترجم العائم"
-                  android:textSize="18sp"
-                  android:padding="12dp" />
-
-              <TextView
-                  android:id="@+id/statusText"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:textColor="#333333"
-                  android:text="الحالة: متوقف"
-                  android:textSize="14sp" />
-                  
-              <SeekBar android:id="@+id/opacitySlider" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-              <SeekBar android:id="@+id/fontSlider" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-          </LinearLayout>
-          EOF
-
-          # 2. توليد ملف الفقاعة العائمة overlay_translation.xml بالرابط الرسمي الصحيح والنظيف لأندرويد
-          cat << 'EOF' > app/src/main/res/layout/overlay_translation.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <FrameLayout xmlns:android="http://android.com"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:padding="14dp"
-              android:background="#CC000000">
-
-              <TextView
-                  android:id="@+id/translatedText"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="جاري بدء الترجمة الصوتية..."
-                  android:textColor="#FFFFFF"
-                  android:textSize="20sp"
-                  android:textStyle="bold"
-                  android:gravity="center" />
-          </FrameLayout>
-          EOF
-
-          # 3. توليد النصوص والقيم الافتراضية للتطبيق لمنع مشاكل التحميل
+          # بناء ملفات الإعدادات والواجهات الجاهزة والمبسطة دون تعقيد النصوص
           echo '<resources><string name="app_name">Live Voice Translator</string></resources>' > app/src/main/res/values/strings.xml
           echo '<resources><style name="Theme.Material3.DayNight.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar"/></resources>' > app/src/main/res/values/styles.xml
+          
+          echo '<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="http://android.com" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:background="#FFFFFF"><Button android:id="@+id/startButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Start" /><TextView android:id="@+id/statusText" android:layout_width="wrap_content" android:layout_height="wrap_content" /><SeekBar android:id="@+id/opacitySlider" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/><SeekBar android:id="@+id/fontSlider" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/></LinearLayout>' > app/src/main/res/layout/activity_main.xml
+          echo '<?xml version="1.0" encoding="utf-8"?><FrameLayout xmlns:android="http://android.com" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#CC000000"><TextView android:id="@+id/translatedText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="20sp" /></FrameLayout>' > app/src/main/res/layout/overlay_translation.xml
 
-          # 4. توليد ملف إعدادات المشروع الرئيسي settings.gradle.kts
-          cat << 'EOF' > settings.gradle.kts
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "ScreenTranslator"
-          include(":app")
-          EOF
+          # إنشاء ملفات gradle القياسية والمطابقة لإصدارات السيرفر الفورية
+          echo -e 'pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = "ScreenTranslator"\ninclude(":app")' > settings.gradle.kts
+          echo -e 'plugins {\n    id("com.android.application") version "8.2.2" apply false\n    id("org.jetbrains.kotlin.android") version "1.9.22" apply false\n}' > build.gradle.kts
+          echo -e 'plugins {\n    id("com.android.application")\n    id("org.jetbrains.kotlin.android")\n}\nandroid {\n    namespace = "com.example.screentranslator"\n    compileSdk = 34\n    defaultConfig {\n        applicationId = "com.example.screentranslator"\n        minSdk = 24\n        targetSdk = 34\n        versionCode = 1\n        versionName = "1.0"\n    }\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }\n}\ndependencies {\n    implementation("androidx.core:core-ktx:1.12.0")\n    implementation("androidx.appcompat:appcompat:1.6.1")\n    implementation("com.google.android.material:material:1.11.0")\n    implementation("androidx.lifecycle:lifecycle-service:2.7.0")\n    implementation("com.google.mlkit:translate:17.0.2")\n    implementation("com.google.mlkit:common:18.10.0")\n}' > app/build.gradle.kts
 
-          # 5. توليد ملف بناء جذر المشروع build.gradle.kts
-          cat << 'EOF' > build.gradle.kts
-          plugins {
-              id("com.android.application") version "8.2.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.22" apply false
-          }
-          EOF
-
-          # 6. توليد ملف إعداد الملحقات والمكتبات
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-          android {
-              namespace = "com.example.screentranslator"
-              compileSdk = 34
-              defaultConfig {
-                  applicationId = "com.example.screentranslator"
-                  minSdk = 24
-                  targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
-              }
-              buildTypes {
-                  release {
-                      isMinifyEnabled = false
-                  }
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-          dependencies {
-              implementation("androidx.core:core-ktx:1.12.0")
-              implementation("androidx.appcompat:appcompat:1.6.1")
-              implementation("com.google.android.material:material:1.11.0")
-              implementation("androidx.lifecycle:lifecycle-service:2.7.0")
-              implementation("com.google.mlkit:translate:17.0.2")
-              implementation("com.google.mlkit:common:18.10.0")
-          }
-          EOF
-
-          # تشغيل أداة توليد بيئة جافا وبناء الـ APK
+          # تشغيل أمر البناء الرسمي وتحديث الصلاحيات
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
